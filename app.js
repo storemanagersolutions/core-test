@@ -3,7 +3,7 @@
  */
 'use strict';
 
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '2.2.2';
 const PIN_ROUNDS_DEFAULT = 100;
 const ICON_SRC = (typeof window !== 'undefined' && window.SM_ICON) || 'icons/icon-192.png';
 const AUTO_SYNC_MS = 120000;   // push + pull every 2 minutes while the app is open
@@ -1187,7 +1187,7 @@ function orderCard(o) {
   if (o.Status === 'NEW' || o.Status === 'CONFIRMED') {
     if (o.Status === 'CONFIRMED') acts.push(`<a class="btn sm wa" href="${esc(waLink(o.CustomerPhone, hello))}" target="_blank" rel="noopener">${icon('chat', 'sm')} WhatsApp</a>`);
     if (can('POS_SELL')) acts.push(`<button class="btn sm accent" data-act="order-ring" data-id="${esc(o.OrderID)}">${icon('cart', 'sm')} Paid — ring up sale</button>`);
-    acts.push(`<button class="btn sm danger" data-act="order-status" data-id="${esc(o.OrderID)}" data-s="CANCELLED">Cancel</button>`);
+    acts.push(`<button class="btn sm danger" data-act="order-status" data-id="${esc(o.OrderID)}" data-s="CANCELLED">Cancel order</button>`);
   }
   if (o.Status === 'PAID') {
     acts.push(`<button class="btn sm primary" data-act="order-status" data-id="${esc(o.OrderID)}" data-s="DELIVERED">${icon('check', 'sm')} ${o.Method === 'DELIVERY' ? 'Delivered' : 'Picked up'}</button>`);
@@ -1757,7 +1757,7 @@ function viewTransfers() {
       if (t.Status === 'REQUESTED' && can('TRANSFER_APPROVE')) acts.push(['APPROVE', 'Approve', 'primary']);
       if (t.FromStoreID === me && can('TRANSFER_DISPATCH') && (t.Status === 'APPROVED' || (t.Status === 'REQUESTED' && !approval))) acts.push(['DISPATCH', 'Dispatch', 'primary']);
       if (t.ToStoreID === me && can('TRANSFER_RECEIVE') && t.Status === 'DISPATCHED') acts.push(['RECEIVE', 'Confirm received', 'accent']);
-      if ((t.Status === 'REQUESTED' || t.Status === 'APPROVED') && canAny('TRANSFER_APPROVE', 'TRANSFER_REQUEST')) acts.push(['CANCEL', 'Cancel', 'danger']);
+      if ((t.Status === 'REQUESTED' || t.Status === 'APPROVED') && canAny('TRANSFER_APPROVE', 'TRANSFER_REQUEST')) acts.push(['CANCEL', 'Cancel transfer', 'danger']);
       return `<div class="card" style="margin-bottom:.6rem">
         <div class="row between"><div><b>${esc(storeName(t.FromStoreID))} → ${esc(storeName(t.ToStoreID))}</b>
           <div class="muted small">${fmtDate(t.CreatedAt)}${t.Note ? ' · ' + esc(t.Note) : ''}</div></div>
@@ -1934,7 +1934,7 @@ function moneyDelModal() {
     <p class="muted small" style="margin:.6rem 0">It is marked as deleted and left out of all totals. It is not erased: the owner can still see it with the reason.</p>
     <form data-form="money-del"><div class="field"><label>Reason</label><select name="why">${DEL_REASONS.map((x) => `<option>${x}</option>`).join('')}</select></div>
       <div class="field"><label>Note (optional)</label><input name="note" type="text"></div>
-      <div class="row" style="gap:.5rem"><button class="btn ghost" type="button" data-act="close">Cancel</button><button class="btn danger grow" type="submit">${icon('trash', 'sm')} Delete entry</button></div></form>`;
+      <div class="row" style="gap:.5rem"><button class="btn ghost" type="button" data-act="close">Go back</button><button class="btn danger grow" type="submit">${icon('trash', 'sm')} Delete entry</button></div></form>`;
 }
 function guardSyncing() { if (S.syncing) { toast('Syncing — try again in a moment', 'bad'); return true; } return false; }
 const MONEY_ACTS = {
@@ -2322,7 +2322,7 @@ function adminProducts() {
       <span class="row" style="gap:.4rem">${pm && !sel ? `<button class="btn" data-act="grp-start">${icon('palette', 'sm')} Put together as colours</button>` : ''}
       ${pm ? `<button class="btn primary" data-act="np-open">${icon('plus', 'sm')} New ${esc(lc(L('product')))}</button>` : ''}</span></div>
     ${sel ? `<div class="grp-bar"><span>${icon('palette', 'sm')} Tick the products that are the <b>same item in different colours / sizes</b> (e.g. Ankara blue, Ankara red). <b>${sel.length}</b> ticked.</span>
-      <span class="row" style="gap:.4rem"><button class="btn ghost sm" data-act="grp-cancel">Cancel</button><button class="btn primary sm" data-act="grp-next" ${sel.length < 2 ? 'disabled' : ''}>Next</button></span></div>` : ''}
+      <span class="row" style="gap:.4rem"><button class="btn ghost sm" data-act="grp-cancel">Stop</button><button class="btn primary sm" data-act="grp-next" ${sel.length < 2 ? 'disabled' : ''}>Next</button></span></div>` : ''}
     <div class="card table-wrap"><table><thead><tr>${sel ? '<th></th>' : ''}<th>Product</th><th>Category</th>${showCost ? '<th class="right">Cost</th>' : ''}<th class="right">Price</th><th class="right">Reorder</th><th></th></tr></thead><tbody>
     ${list.map((p) => `<tr class="${p.GroupID ? 'in-grp' : ''}">${sel ? `<td><input type="checkbox" data-act="grp-tick" data-id="${esc(p.ProductID)}" ${sel.indexOf(p.ProductID) >= 0 ? 'checked' : ''}></td>` : ''}
       <td>${p.GroupID ? colourSwatch(p.Colour) : ''}<b>${esc(p.Name)}</b>${optLabel(p) ? ` <span class="badge info">${esc(optLabel(p))}</span>` : ''}
@@ -3643,7 +3643,7 @@ function voidModal() {
       <div class="field"><label>What went wrong?</label><select name="why">${VOID_REASONS.map((x) => `<option>${x}</option>`).join('')}</select></div>
       <div class="field"><label>Note (optional)</label><input name="note" type="text" placeholder="e.g. should be 2 yards, not 3"></div>
       <label class="check"><input type="checkbox" name="again" checked> Put the items back in the till so I can fix them and charge again</label>
-      <div class="row" style="gap:.5rem;margin-top:1rem"><button class="btn ghost" type="button" data-act="close">Cancel</button>
+      <div class="row" style="gap:.5rem;margin-top:1rem"><button class="btn ghost" type="button" data-act="close">Go back</button>
         <button class="btn danger grow" type="submit">${icon('x', 'sm')} Void this sale</button></div>
     </form>`;
 }
@@ -3738,7 +3738,7 @@ function contractDetail(c) {
   if (c.Status === 'DRAFT' || c.Status === 'SENT') acts.push(`<button class="btn primary" data-act="con-status" data-s="INVOICED">${icon('check', 'sm')} Accepted — make invoice</button>`);
   if (c.Status === 'SENT') acts.push(`<button class="btn ghost" data-act="con-status" data-s="DECLINED">Declined</button>`);
   if (c.Status === 'INVOICED' || c.Status === 'PART_PAID') acts.push(`<button class="btn primary" data-act="con-pay">${icon('cash', 'sm')} Record payment</button>`);
-  if (['DRAFT', 'SENT', 'INVOICED'].indexOf(c.Status) >= 0 && !num(c.Paid)) acts.push(`<button class="btn danger" data-act="con-status" data-s="CANCELLED">Cancel</button>`);
+  if (['DRAFT', 'SENT', 'INVOICED'].indexOf(c.Status) >= 0 && !num(c.Paid)) acts.push(`<button class="btn danger" data-act="con-cancel">${icon('x', 'sm')} ${inv ? 'Cancel invoice' : 'Cancel quotation'}</button>`);
   if (c.Status === 'DECLINED' || c.Status === 'CANCELLED') acts.push(`<button class="btn ghost" data-act="con-status" data-s="DRAFT">Reopen as draft</button>`);
   return `<div class="page-head"><div><button class="btn ghost sm" data-act="con-back">← All quotations &amp; invoices</button>
       <h2 style="margin-top:.4rem">${esc(c.Title)}</h2><div class="sub">${esc(c.QuoteNo)}${c.InvoiceNo ? ' · ' + esc(c.InvoiceNo) : ''} · <span class="badge ${CON_BADGE[c.Status]}">${CON_LABEL[c.Status]}</span></div></div></div>
@@ -3807,7 +3807,7 @@ function contractEditor() {
       <div class="card" style="margin-top:1rem"><h3>Notes and terms</h3>
         <div class="field"><label>Notes for the customer (sizes, colours, delivery date…)</label><textarea name="notes" rows="3">${esc(e.notes)}</textarea></div>
         <div class="field"><label>Terms</label><textarea name="terms" rows="3">${esc(e.terms)}</textarea></div></div>
-      <div class="row" style="gap:.5rem;margin:1rem 0 2rem;flex-wrap:wrap"><button type="button" class="btn ghost" data-act="con-cancel-edit">Cancel</button>
+      <div class="row" style="gap:.5rem;margin:1rem 0 2rem;flex-wrap:wrap"><button type="button" class="btn ghost" data-act="con-cancel-edit">Close without saving</button>
         ${e.contractId ? `<button class="btn primary grow" type="submit">${icon('check', 'sm')} Save changes</button>`
           : e.asInvoice ? `<button type="button" class="btn" data-act="con-save-as" data-k="quote">Save as quotation instead</button><button type="button" class="btn primary grow" data-act="con-save-as" data-k="invoice">${icon('check', 'sm')} Save invoice</button>`
           : `<button type="button" class="btn" data-act="con-save-as" data-k="invoice">Save as invoice</button><button type="button" class="btn primary grow" data-act="con-save-as" data-k="quote">${icon('check', 'sm')} Save quotation</button>`}</div>
@@ -5145,7 +5145,7 @@ function customerRemoveModal() {
     <p class="muted">If nothing was ever recorded for this ${esc(lc(L('customer')))}, they are deleted. If they have sales, payments or invoices, they are <b>hidden</b>: the history stays, but they are no longer offered at the till. You can bring a hidden one back.</p>
     ${num(c.BalanceUSD) > 0.004 ? `<div class="card flat" style="background:var(--warn-soft)">${icon('alert', 'sm')} Owes ${fmtUSD(c.BalanceUSD)}. Collect it first, or choose Hide.</div>` : ''}
     <form id="crm-form" onsubmit="return false"><div class="field"><label>Why?</label><select name="why"><option>Added twice by mistake</option><option>Wrong name or number</option><option>Test entry</option><option>No longer a customer</option><option>Other</option></select></div>
-      <div class="row" style="gap:.5rem"><button class="btn ghost" type="button" data-act="close">Cancel</button>
+      <div class="row" style="gap:.5rem"><button class="btn ghost" type="button" data-act="close">Go back</button>
         <button class="btn" type="button" data-act="crm-do" data-m="hide">Hide</button><button class="btn danger grow" type="button" data-act="crm-do" data-m="auto">${icon('trash', 'sm')} Remove</button></div></form>`;
 }
 
@@ -5960,5 +5960,454 @@ async function firstRunSaveCurrency(f) {
     ch.SecondCurrency.trim().toUpperCase() === curName('LRD') && ch.SecondSymbol.trim() === curSym('LRD');
   if (!same) await adminCall('updateSettings', { settings: ch });
 }
+
+
+/* =====================================================================
+ * v2.2.2 — contacts that come back empty, several payment lines for credit / invoices / suppliers,
+ * a clear "Cancel invoice" with a warning, search boxes on long lists
+ * ===================================================================== */
+
+/* ---------- contacts ---------- */
+// Samsung and other phones put invisible direction marks and no-break spaces around names and numbers
+const INVIS_RE = /[​-‏‪-‮⁦-⁩﻿]/g;
+function cleanTxt(v) { return String(v == null ? '' : v).replace(INVIS_RE, '').replace(/[   ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+const _normPhone221 = normPhone;
+normPhone = function (v) { return _normPhone221(cleanTxt(v)); };
+/** First usable text of a contact field, whatever shape the phone sends (list, single text, objects with a value). */
+function firstOf(v) {
+  if (v == null) return '';
+  if (typeof v === 'string' || typeof v === 'number') return cleanTxt(v);
+  let list = [];
+  try { list = Array.isArray(v) ? v : Array.from(v); } catch (e) { list = [v]; }
+  for (let i = 0; i < list.length; i++) {
+    const x = list[i];
+    const t = cleanTxt(x && typeof x === 'object' ? (x.value || x.number || x.displayName || x.name || '') : x);
+    if (t) return t;
+  }
+  return '';
+}
+function pickedToContact(c) {
+  if (!c) return { name: '', phone: '' };
+  let name = '', phone = '';
+  try { name = firstOf(c.name) || firstOf(c.displayName); } catch (e) { /* ignore */ }
+  try { phone = firstOf(c.tel) || firstOf(c.phone) || firstOf(c.phoneNumbers); } catch (e) { /* ignore */ }
+  return { name: name || '', phone: phone || '' };
+}
+/** What the phone sent back, without names or numbers (sizes only), for a screenshot when something goes wrong. */
+function describePick(got) {
+  try {
+    if (got == null) return 'nothing (' + String(got) + ')';
+    const list = Array.isArray(got) ? got : Array.from(got);
+    const one = (x) => {
+      if (!x || typeof x !== 'object') return typeof x;
+      const keys = []; for (const k in x) keys.push(k);
+      Object.keys(x).forEach((k) => { if (keys.indexOf(k) < 0) keys.push(k); });
+      ['name', 'tel', 'email'].forEach((k) => { if (keys.indexOf(k) < 0 && x[k] !== undefined) keys.push(k); });
+      return '{' + keys.map((k) => { const v = x[k]; const a = Array.isArray(v) ? v : null;
+        return k + ': ' + (a ? a.length + ' item(s)' + (a.length ? ' [' + a.map((y) => (typeof y === 'string' ? y.length + ' letters' : typeof y)).join(', ') + ']' : '') : typeof v); }).join(', ') + '}';
+    };
+    return list.length + ' contact(s) ' + list.slice(0, 2).map(one).join(' ');
+  } catch (e) { return 'could not read: ' + e.message; }
+}
+function pickReport(sel, text) {
+  S.ui.pickDiag = text;
+  const f = document.querySelector(sel);
+  const d = f && f.querySelector('.pick-diag');
+  if (d) { d.hidden = false; d.textContent = 'What the phone sent: ' + text + ' · ' + navigator.userAgent.replace(/^.*?\(/, '(').slice(0, 120); }
+}
+function applyPendingContact() {
+  const pc = S.ui && S.ui.pendingContact;
+  if (!pc) return;
+  if (Date.now() - pc.at > 3 * 60 * 1000) { S.ui.pendingContact = null; return; }
+  if (!document.querySelector(pc.sel)) return;
+  S.ui.pendingContact = null;
+  fillContact(pc.sel, pc.c);
+}
+const isAndroid = () => /Android/i.test(navigator.userAgent || '');
+contactPickBtns = function (formSel) {
+  const can = canPickContacts();
+  return `<div class="row" style="gap:.4rem;flex-wrap:wrap;margin:-.2rem 0 .6rem">${can ? `<button type="button" class="btn sm" data-act="pick-contact" data-f="${esc(formSel)}">${icon('user', 'sm')} From my contacts</button>` : ''}
+    <label class="btn sm ghost" style="cursor:pointer">${icon('link', 'sm')} Import contact card<input type="file" accept=".vcf,text/vcard,text/x-vcard,text/directory" data-input="vcf" data-f="${esc(formSel)}" hidden></label></div>
+    ${!can && isAndroid() ? `<p class="muted small" style="margin:-.3rem 0 .6rem">This browser can't open your contacts. Open the app in <b>Google Chrome</b> to pick from contacts, or use <b>Import contact card</b> (Contacts app → the contact → Share → as a file).</p>` : ''}
+    <div class="muted small pick-diag" hidden style="margin:-.3rem 0 .6rem;word-break:break-word"></div>`;
+};
+ACT['pick-contact'] = async (el) => {
+  const sel = el.dataset.f;
+  let props = ['name', 'tel'];
+  try {
+    if (navigator.contacts.getProperties) {
+      const sp = await navigator.contacts.getProperties();
+      const ok = props.filter((x) => sp.indexOf(x) >= 0);
+      if (ok.length) props = ok;
+    }
+  } catch (e) { /* use name + tel */ }
+  let got;
+  try { got = await navigator.contacts.select(props, { multiple: false }); }
+  catch (e) {
+    pickReport(sel, 'error ' + (e && e.name) + ': ' + (e && e.message));
+    toast('Could not open your contacts: ' + (e && e.message) + '. Use "Import contact card" instead.', 'bad'); return;
+  }
+  let list = [];
+  try { list = got ? (Array.isArray(got) ? got : Array.from(got)) : []; } catch (e) { list = []; }
+  if (!list.length) {
+    pickReport(sel, describePick(got));
+    toast('Your phone gave back no contact. If you chose one: Settings → Apps → Chrome → Permissions → Contacts → Allow, then try again — or use "Import contact card".', 'bad');
+    return;
+  }
+  const c = pickedToContact(list[0]);
+  if (!c.name && !c.phone) {
+    pickReport(sel, describePick(got));
+    toast('Your phone sent the contact without its name or number. Try "Import contact card", or type them in.', 'bad');
+    return;
+  }
+  S.ui.pendingContact = { sel, c, at: Date.now() };
+  applyPendingContact();
+  if (S.ui.pendingContact) toast('Contact kept — it fills in when the form is open again', 'ok');
+};
+const _fillContact221 = fillContact;
+fillContact = function (formSel, c) {
+  c = { name: cleanTxt(c && c.name), phone: cleanTxt(c && c.phone) };
+  _fillContact221(formSel, c);
+  const f = document.querySelector(formSel);
+  if (!f) return;
+  const nm = f.elements.name || f.elements.customerName;
+  const ph = f.elements.phone || f.elements.customerPhone;
+  // still empty after filling? say what came, so it can be typed
+  if ((c.name && nm && !nm.value) || (c.phone && ph && !ph.value)) toast('Could not fill the form: ' + (c.name || '') + ' ' + (c.phone || ''), 'bad');
+  if (ph && ph.dispatchEvent) ph.dispatchEvent(new Event('input', { bubbles: true }));
+  const d = f.querySelector('.pick-diag'); if (d) d.hidden = true;
+};
+/** .vcf: folded lines, quoted-printable names (Samsung), several cards */
+function qpDecode(s, charset) {
+  const bytes = [];
+  const str = String(s).replace(/=\r?\n/g, '');
+  for (let i = 0; i < str.length; i++) {
+    if (str[i] === '=' && /^[0-9A-F]{2}$/i.test(str.substr(i + 1, 2))) { bytes.push(parseInt(str.substr(i + 1, 2), 16)); i += 2; }
+    else bytes.push(str.charCodeAt(i) & 255);
+  }
+  try { return new TextDecoder(charset || 'utf-8').decode(new Uint8Array(bytes)); } catch (e) { return String.fromCharCode.apply(null, bytes); }
+}
+parseVcf = function (txt) {
+  // join folded lines (a line starting with a space) and quoted-printable soft breaks (a line ending with =)
+  const raw = String(txt || '').replace(/\r\n?/g, '\n').split('\n');
+  const lines = [];
+  raw.forEach((ln) => {
+    const k = lines.length - 1;
+    if (k >= 0 && /^[ \t]/.test(ln)) { lines[k] += ln.slice(1); return; }
+    if (k >= 0 && /QUOTED-PRINTABLE/i.test(lines[k].split(':')[0]) && /=$/.test(lines[k])) { lines[k] = lines[k].slice(0, -1) + ln; return; }
+    lines.push(ln);
+  });
+  const out = [];
+  let name = '', fallback = '', phone = '';
+  const done = () => { const n = name || fallback; if (n || phone) out.push({ name: n, phone }); name = ''; fallback = ''; phone = ''; };
+  lines.forEach((line) => {
+    if (/^END:VCARD/i.test(line.trim())) { done(); return; }
+    const m = /^(?:item\d+\.)?([A-Z-]+)((?:;[^:]*)?):(.*)$/i.exec(line.trim());
+    if (!m) return;
+    const key = m[1].toUpperCase(); const params = m[2].toUpperCase();
+    let val = m[3];
+    if (/QUOTED-PRINTABLE/.test(params)) { const cs = /CHARSET=([^;:]+)/.exec(params); val = qpDecode(val, cs ? cs[1].toLowerCase() : 'utf-8'); }
+    val = cleanTxt(val.replace(/\\,/g, ',').replace(/\;/g, ';'));
+    if (key === 'FN' && !name) name = val;
+    if (key === 'N' && !fallback) fallback = val.split(';').filter(Boolean).reverse().join(' ');
+    if (key === 'TEL' && !phone) phone = val.replace(/^tel:/i, '');
+  });
+  if (name || fallback || phone) done();
+  return out;
+};
+
+/* ---------- several payment lines (credit repayment, invoice payment) ---------- */
+function payMethodsActive() { return payTypes().filter((m) => m[5] && m[4] !== 'credit'); }
+const LOOSE_CUR = { BANK: 1 };
+function plMethod(code) { return payTypes().find((x) => x[0] === code) || [code, code, 'USD', 'cash', 'cash', true]; }
+function plCur(l) { const m = plMethod(l.method); return LOOSE_CUR[l.method] ? (l.cur || 'USD') : (m[2] || 'USD'); }
+function pLines() { if (!S.ui.pLines) S.ui.pLines = [{ k: 'p' + Date.now(), method: firstActiveMethod(), amount: '', cur: '', ref: '' }]; return S.ui.pLines; }
+/** total of the lines counted in one currency ('USD' slot or 'LRD' slot) */
+function plIn(L, cur) { return L.reduce((s, l) => { const a = num(l.amount); if (!(a > 0)) return s; const c = plCur(l); return s + (c === cur ? a : cur === 'USD' ? a / rate() : a * rate()); }, 0); }
+function plTotalText(L) { return mLinesTotal(L.map((l) => ({ amount: l.amount, cur: plCur(l) }))); }
+function pLinesHtml(countIn, owed) {
+  const L = pLines(); const ms = payMethodsActive();
+  const inC = plIn(L, countIn);
+  const several = L.length > 1 || L.some((l) => plCur(l) !== countIn);
+  return `<div class="field ml-box"><label>How did they pay?</label>
+    ${L.map((l, i) => { const m = plMethod(l.method); return `<div class="pl-line">
+      <select data-input="pl" data-i="${i}" data-f="method" aria-label="Way of paying" data-nofilter>${ms.map((x) => `<option value="${x[0]}" ${x[0] === l.method ? 'selected' : ''}>${esc(x[1])}</option>`).join('')}</select>
+      <span class="pl-amt"><input type="number" step="any" min="0" inputmode="decimal" class="bigin" placeholder="0" value="${esc(l.amount)}" data-input="pl" data-i="${i}" data-f="amount" aria-label="Amount">
+        ${LOOSE_CUR[l.method] ? `<select data-input="pl" data-i="${i}" data-f="cur" aria-label="Currency" data-nofilter>${curOptions(plCur(l))}</select>` : `<span class="pl-cur">${esc(curName(plCur(l)))}</span>`}</span>
+      ${isRefKind(m) ? `<input type="text" placeholder="Transaction ID (optional)" value="${esc(l.ref)}" data-input="pl" data-i="${i}" data-f="ref" aria-label="Transaction ID" autocomplete="off" class="pl-ref">` : ''}
+      ${L.length > 1 ? `<button type="button" class="btn ghost icon sm" data-act="pl-del" data-i="${i}" aria-label="Remove line">${icon('x', 'sm')}</button>` : ''}
+    </div>`; }).join('')}
+    <div class="row between" style="align-items:center;margin-top:.3rem;gap:.4rem;flex-wrap:wrap"><button type="button" class="btn sm" data-act="pl-add">${icon('plus', 'sm')} Add another way of paying</button>
+      <span class="muted small" id="pl-tot">${plTotHtml(L, countIn, owed, several, inC)}</span></div>
+    <p class="muted small" style="margin:.3rem 0 0">Paid in parts? e.g. ${fmtCur(20, 'USD')} cash${curTwo() ? ' + ' + fmtCur(2000, 'LRD') + ' mobile money' : ' + ' + fmtCur(10, 'USD') + ' bank'} — add a line for each part. It is saved as one payment.</p></div>`;
+}
+function plTotHtml(L, countIn, owed, several, inC) {
+  const t = plTotalText(L);
+  if (!t) return '';
+  return (several ? 'Total: <b>' + t + '</b>' + (L.some((l) => plCur(l) !== countIn) ? ' = ' + fmtCur(r2(inC), countIn) : '') : '') +
+    (owed !== undefined && inC > owed + 0.01 ? ' <span class="bad-t">more than owed (' + fmtCur(owed, countIn) + ')</span>' : '');
+}
+function plRead() {
+  return pLines().map((l) => ({ method: l.method, currency: plCur(l), amount: r2(num(l.amount)), reference: cleanTxt(l.ref) || undefined })).filter((l) => l.amount > 0);
+}
+Object.assign(ACT, {
+  'pl-add': () => {
+    const L = pLines(); const used = L.map((l) => l.method);
+    const ms = payMethodsActive(); const next = (ms.find((m) => used.indexOf(m[0]) < 0) || ms[0] || ['LRD_CASH'])[0];
+    L.push({ k: 'p' + Date.now(), method: next, amount: '', cur: '', ref: '' }); refreshModalKeep();
+    const a = document.querySelectorAll('#modal [data-input=pl][data-f=amount]'); if (a.length) a[a.length - 1].focus();
+  },
+  'pl-del': (el) => { pLines().splice(+el.dataset.i, 1); refreshModalKeep(); }
+});
+document.addEventListener('input', (e) => {
+  const el = e.target; if (!el.dataset || el.dataset.input !== 'pl') return;
+  const l = pLines()[+el.dataset.i]; if (!l) return;
+  l[el.dataset.f] = el.value;
+  if (el.dataset.f === 'amount' || el.dataset.f === 'ref') { const tb = $('#pl-tot'); if (tb && S.ui.plCtx) { const L = pLines(); const c = S.ui.plCtx; tb.innerHTML = plTotHtml(L, c.cur, c.owed, L.length > 1 || L.some((x) => plCur(x) !== c.cur), plIn(L, c.cur)); } }
+});
+document.addEventListener('change', (e) => {
+  const el = e.target; if (!el.dataset || el.dataset.input !== 'pl') return;
+  const l = pLines()[+el.dataset.i]; if (!l) return;
+  l[el.dataset.f] = el.value;
+  if (el.dataset.f === 'method' || el.dataset.f === 'cur') refreshModalKeep();
+});
+
+/* credit repayment */
+collectModal = function (c) {
+  c = c || {};
+  S.ui.plCtx = { cur: 'USD', owed: r2(c.BalanceUSD) };
+  return `<div class="modal-head"><h2>Payment from ${esc(c.Name)}</h2><button class="btn ghost icon" data-act="close">${icon('x')}</button></div>
+    <div class="due"><div class="usd">${fmtUSD(c.BalanceUSD)}</div>${curTwo() ? `<div class="lrd">owed · ${fmtLRD(c.BalanceUSD * rate())}</div>` : '<div class="lrd">owed</div>'}</div>
+    <form data-form="collect" data-id="${esc(c.CustomerID)}">
+      ${pLinesHtml('USD', r2(c.BalanceUSD))}
+      <button class="btn primary block" type="submit">Save payment</button></form>`;
+};
+ACT.collect = (el) => {
+  S.ui.pLines = null; S.ui.colId = el.dataset.id;
+  showModal(() => collectModal(customers().find((c) => c.CustomerID === S.ui.colId)));
+};
+FORMS.collect = (f) => {
+  const L = plRead();
+  if (!L.length) { toast('Enter an amount', 'bad'); return; }
+  const c = customers().find((x) => x.CustomerID === f.dataset.id) || {};
+  const usd = plIn(L.map((l) => ({ method: l.method, amount: l.amount, cur: l.currency })), 'USD');
+  if (usd > num(c.BalanceUSD) + 0.01 && !confirm('This is more than ' + (c.Name || 'the customer') + ' owes (' + fmtUSD(c.BalanceUSD) + '). Save it anyway?')) return;
+  const groupId = L.length > 1 ? 'G-' + uuid().slice(0, 13) : undefined;
+  L.forEach((l) => enqueue('customerPayment', { customerId: f.dataset.id, method: l.method, currency: l.currency, amount: l.amount, reference: l.reference, groupId }));
+  S.ui.pLines = null;
+  closeModal(); toast('Payment recorded: ' + plTotalText(L.map((l) => ({ method: l.method, amount: l.amount, cur: l.currency }))), 'ok'); render();
+};
+
+/* invoice payment: one receipt, several lines */
+payModal = function () {
+  const c = conById(S.ui.conId);
+  const want = !num(c.Paid) && num(c.DepositDue) ? num(c.DepositDue) : num(c.Balance);
+  if (!S.ui.pLines) {
+    const ms = payMethodsActive();
+    const def = (ms.find((m) => m[2] === c.Currency && m[4] === 'cash') || ms.find((m) => m[2] === c.Currency) || ms[0] || ['USD_CASH'])[0];
+    S.ui.pLines = [{ k: 'p' + Date.now(), method: def, amount: String(c.Currency === 'USD' ? r2(want) : Math.round(want)), cur: c.Currency, ref: '' }];
+  }
+  S.ui.plCtx = { cur: c.Currency, owed: num(c.Balance) };
+  return `<div class="modal-head"><h2>Payment for ${esc(c.InvoiceNo)}</h2><button class="btn ghost icon" data-act="close">${icon('x')}</button></div>
+    <p class="muted">Balance <b>${fmtCur(c.Balance, c.Currency)}</b>${!num(c.Paid) && num(c.DepositDue) ? ` · deposit asked <b>${fmtCur(c.DepositDue, c.Currency)}</b>` : ''}</p>
+    <form data-form="con-pay">
+      ${pLinesHtml(c.Currency, num(c.Balance))}
+      ${curTwo() ? `<p class="muted small">Another currency is counted at today's rate: 1 ${esc(curName('USD'))} = ${rate()} ${esc(curName('LRD'))}.</p>` : ''}
+      <div class="field"><label>Note (optional)</label><input name="note" type="text"></div>
+      <button class="btn primary block" type="submit">${icon('check', 'sm')} Save payment and make receipt</button></form>`;
+};
+ACT['con-pay'] = () => { S.ui.pLines = null; S.ui.payRef = uuid(); showModal(payModal); };
+FORMS['con-pay'] = async (f) => {
+  const c = conById(S.ui.conId);
+  const L = plRead();
+  if (!L.length) { toast('Enter an amount', 'bad'); return; }
+  const inC = plIn(L.map((l) => ({ method: l.method, amount: l.amount, cur: l.currency })), c.Currency);
+  if (inC > num(c.Balance) + 0.01) { toast('That is more than the balance of ' + fmtCur(c.Balance, c.Currency), 'bad'); return; }
+  const body = { contractId: c.ContractID, lines: L, note: f.note.value.trim(), clientRef: S.ui.payRef };
+  Object.assign(body, { method: L[0].method, currency: L[0].currency, amount: L[0].amount, reference: L[0].reference || '' }); // older servers
+  try {
+    const r = await adminCall('contractPay', body);
+    S.ui.pLines = null;
+    putContract(r.contract); render();
+    toast('Payment saved — ' + r.receiptNo, 'ok');
+    openDoc(paymentDoc(r.contract, r.contract.Payments.find((p) => p.PaymentID === r.paymentId)));
+  } catch (err) { toast(err.message, 'bad'); }
+};
+paymentDoc = function (c, p) {
+  const cur = c.Currency;
+  const grp = (c.Payments || []).filter((x) => x.ReceiptNo === p.ReceiptNo);
+  const live = grp.filter((x) => x.Status !== 'VOID');
+  const after = (c.Payments || []).filter((x) => x.Status !== 'VOID' && x.Timestamp <= p.Timestamp).reduce((s, x) => s + num(x.AmountInContract), 0);
+  const bal = Math.max(0, num(c.Total) - after);
+  const b = docBrand(c.StoreID);
+  const recv = mLinesTotal(live.map((x) => ({ amount: x.Amount, cur: x.Currency }))) || fmtCur(0, cur);
+  const counted = live.reduce((s, x) => s + num(x.AmountInContract), 0);
+  return { kind: 'PAYMENT RECEIPT', no: p.ReceiptNo, storeId: c.StoreID, date: p.Timestamp, filename: 'Receipt-' + p.ReceiptNo,
+    meta: [['Receipt no.', p.ReceiptNo], ['Date', fmtDay(p.Timestamp)], ['For invoice', c.InvoiceNo]],
+    to: { name: c.CustomerName, phone: c.CustomerPhone, email: c.CustomerEmail, address: c.CustomerAddress }, job: c.Title,
+    lines: grp.map((x) => ({ desc: 'Payment received — ' + payLabel(x.Method) + (x.Reference ? ' (ref. ' + x.Reference + ')' : '') + (x.Status === 'VOID' ? ' — VOID' : ''),
+      qty: 1, unit: '', price: x.Amount, cur: x.Currency, total: x.Amount })),
+    totals: [['Amount received', recv, 'big'], ...(live.some((x) => x.Currency !== cur) ? [['Counted as', fmtCur(counted, cur)]] : []),
+      ['Invoice total', fmtCur(c.Total, cur)], ['Paid to date', fmtCur(after, cur)], ['Balance', fmtCur(bal, cur), 'hl']],
+    pays: [], stamp: !live.length ? 'VOID' : (bal <= 0.01 ? 'PAID' : ''), footer: setting('DocFooter') || 'Thank you!',
+    paperDefault: 'A4', email: c.CustomerEmail, phone: c.CustomerPhone,
+    summary: 'Payment receipt ' + p.ReceiptNo + ': received ' + recv + ' for ' + c.InvoiceNo + '. Balance ' + fmtCur(bal, cur),
+    subject: 'Payment receipt ' + p.ReceiptNo + ' from ' + b.biz };
+};
+ACT['con-void'] = async (el) => {
+  const c = conById(S.ui.conId); const p = (c.Payments || []).find((x) => x.PaymentID === el.dataset.id) || {};
+  const parts = (c.Payments || []).filter((x) => x.ReceiptNo === p.ReceiptNo && x.Status !== 'VOID').length;
+  askSure({ title: 'Void ' + fmtCur(p.Amount, p.Currency) + ' (' + payLabel(p.Method) + ')?',
+    body: 'This payment line is cancelled: it leaves the paid amount, Income and the cash book. ' + (parts > 1 ? 'The other lines of receipt ' + esc(p.ReceiptNo) + ' stay. ' : '') + 'It stays in the records as VOID with your reason.',
+    yes: 'Void this payment', no: 'Keep it', reason: 'Why is it voided?',
+    onYes: async (reason) => {
+      const r = await adminCall('contractPaymentVoid', { paymentId: p.PaymentID, reason }); putContract(r.contract); toast('Payment voided', 'ok'); render();
+    } });
+};
+
+/* supplier payment: several lines (currency + paid from each) */
+supPayModal = function () {
+  const s = (S.sup && S.sup.suppliers || []).find((x) => x.SupplierID === S.ui.supPay) || { Name: supName(S.ui.supPay) };
+  return `<div class="modal-head"><h2>Pay ${esc(s.Name)}</h2><button class="btn ghost icon" data-act="close">${icon('x')}</button></div>
+    ${s.balanceUSD ? `<p class="muted">You owe ${fmtUSD(s.balanceUSD)}</p>` : ''}
+    <form data-form="sup-pay">
+      ${mLinesHtml('expense').replace('It is saved as one entry.', 'It is saved as one payment.')}
+      <div class="field"><label>Reference / note</label><input name="note" type="text"></div>
+      <button class="btn primary block" type="submit">Save payment</button></form>`;
+};
+ACT['sup-pay'] = (el) => { S.ui.supPay = el.dataset.id; S.ui.mLines = null; showModal(supPayModal); };
+FORMS['sup-pay'] = (f) => {
+  const L = mLines().map((l) => ({ amount: r2(num(l.amount)), cur: curTwo() ? l.cur : 'USD', pot: l.pot || 'cash' })).filter((l) => l.amount > 0);
+  if (!L.length) { toast('Enter an amount', 'bad'); return; }
+  const groupId = L.length > 1 ? 'G-' + uuid().slice(0, 13) : undefined;
+  const note = f.note.value.trim();
+  L.forEach((l) => enqueue('supplierPayment', { supplierId: S.ui.supPay, currency: l.cur, amount: l.amount, note, pot: l.pot, groupId }));
+  const s = S.sup && S.sup.suppliers.find((x) => x.SupplierID === S.ui.supPay);
+  if (s) s.balanceUSD = r2(s.balanceUSD - L.reduce((t, l) => t + toUSD(l.amount, l.cur), 0));
+  S.ui.mLines = null;
+  closeModal(); toast('Payment saved: ' + mLinesTotal(L), 'ok'); render();
+};
+
+/* ---------- "are you sure?" with clear words (no OK / Cancel) ---------- */
+function askSure(o) {
+  S.ui.ask = o;
+  showModal(() => `<div class="modal-head"><h2>${esc(o.title)}</h2><button class="btn ghost icon" data-act="close" aria-label="Close">${icon('x')}</button></div>
+    <div class="ask-warn">${icon('alert', 'sm')} <span>${o.body}</span></div>
+    <form data-form="ask-sure">
+      ${o.reason ? `<div class="field"><label>${esc(o.reason)}</label><input name="reason" type="text" required maxlength="150" autocomplete="off"></div>` : ''}
+      <div class="row" style="gap:.5rem;margin-top:.8rem;flex-wrap:wrap"><button class="btn grow" type="button" data-act="close">${esc(o.no || 'Go back')}</button>
+        <button class="btn danger grow" type="submit">${esc(o.yes)}</button></div></form>`);
+  const i = $('#modal [name=reason]'); if (i) i.focus();
+}
+FORMS['ask-sure'] = async (f) => {
+  const o = S.ui.ask; if (!o) return;
+  const reason = f.reason ? f.reason.value.trim() : '';
+  if (o.reason && !reason) { toast('Give a reason', 'bad'); return; }
+  try { closeModal(); S.ui.ask = null; await o.onYes(reason); } catch (e) { toast(e.message, 'bad'); }
+};
+/* quotation / invoice: "Cancel invoice" says what happens and asks why */
+ACT['con-cancel'] = () => {
+  const c = conById(S.ui.conId);
+  const inv = !!c.InvoiceNo && ['INVOICED', 'PART_PAID', 'PAID'].indexOf(c.Status) >= 0;
+  const no = inv ? c.InvoiceNo : c.QuoteNo;
+  askSure({ title: (inv ? 'Cancel invoice ' : 'Cancel quotation ') + no + '?',
+    body: `<b>${esc(c.Title)}</b> for ${esc(c.CustomerName)} (${fmtCur(c.Total, c.Currency)}) moves to <b>Cancelled</b>. ${inv ? 'The customer no longer owes it and it leaves "Customers owe". ' : ''}Nothing is deleted — you can reopen it later from the Cancelled tab.`,
+    yes: inv ? 'Yes, cancel invoice' : 'Yes, cancel quotation', no: inv ? 'Keep the invoice' : 'Keep the quotation', reason: 'Why is it cancelled?',
+    onYes: async (reason) => {
+      const r = await adminCall('contractStatus', { contractId: c.ContractID, status: 'CANCELLED', note: reason });
+      putContract(r.contract); toast(no + ' cancelled', 'ok'); render();
+    } });
+};
+const _conStatus221 = ACT['con-status'];
+ACT['con-status'] = (el) => {
+  if (el.dataset.s === 'CANCELLED') return ACT['con-cancel'](el);
+  if (el.dataset.s === 'DECLINED') {
+    const c = conById(S.ui.conId);
+    return askSure({ title: 'Mark ' + c.QuoteNo + ' as declined?', body: 'The customer said no. The quotation moves to Declined; you can reopen it later.',
+      yes: 'Yes, customer declined', no: 'Go back', onYes: async () => {
+        const r = await adminCall('contractStatus', { contractId: c.ContractID, status: 'DECLINED' }); putContract(r.contract); toast(CON_LABEL[r.contract.Status], 'ok'); render(); } });
+  }
+  return _conStatus221(el);
+};
+ACT['order-status'] = (el) => {
+  const o = orders().find((x) => x.OrderID === el.dataset.id);
+  const s = el.dataset.s;
+  const go = () => { enqueue('orderStatus', { orderId: o.OrderID, status: s }); toast(o.OrderNo + ': ' + s.toLowerCase(), 'ok'); render(); };
+  if (s !== 'CANCELLED') return go();
+  askSure({ title: 'Cancel order ' + o.OrderNo + '?', body: 'The order moves to Cancelled and the customer sees it on the tracking page. Tell the customer on WhatsApp.',
+    yes: 'Yes, cancel order', no: 'Keep the order', onYes: async () => go() });
+};
+const _trAct221 = ACT['transfer-act'];
+ACT['transfer-act'] = (el) => {
+  if (el.dataset.a !== 'CANCEL') return _trAct221(el);
+  const t = transfers().find((x) => x.TransferID === el.dataset.id);
+  askSure({ title: 'Cancel this transfer?', body: 'Nothing has been dispatched yet; no stock moves. The transfer moves to Cancelled.',
+    yes: 'Yes, cancel transfer', no: 'Keep the transfer', onYes: async () => { enqueue('transferAction', { transferId: t.TransferID, action: 'CANCEL' }); toast('Transfer cancelled', 'ok'); render(); } });
+};
+
+/* ---------- search on long lists ---------- */
+// every drop-down with many choices gets a small search box above it (products, suppliers, categories, …)
+const SEL_FILTER_MIN = 15;
+function enhanceSelects(root) {
+  (root || document).querySelectorAll('select').forEach((sel) => {
+    if (sel.multiple || sel.hasAttribute('data-nofilter') || sel.disabled) return;
+    if (sel.parentNode && sel.parentNode.classList && sel.parentNode.classList.contains('sel-wrap')) return;
+    if (sel.options.length < SEL_FILTER_MIN) return;
+    const wrap = document.createElement('span');
+    wrap.className = 'sel-wrap' + (sel.classList.contains('grow') ? ' grow' : '');
+    if (sel.style.minWidth) wrap.style.minWidth = sel.style.minWidth;
+    const inp = document.createElement('input');
+    inp.type = 'search'; inp.className = 'sel-filter'; inp.autocomplete = 'off';
+    inp.placeholder = 'Search ' + sel.options.length + '…'; inp.setAttribute('aria-label', 'Search the list');
+    inp.setAttribute('data-selfilter', '1');
+    sel.parentNode.insertBefore(wrap, sel);
+    wrap.appendChild(inp); wrap.appendChild(sel);
+  });
+}
+function filterSelect(inp) {
+  const sel = inp.nextElementSibling; if (!sel || sel.tagName !== 'SELECT') return;
+  if (!sel._all) sel._all = Array.from(sel.options).map((o) => ({ v: o.value, t: o.textContent, d: o.disabled }));
+  const words = cleanTxt(inp.value).toLowerCase().split(' ').filter(Boolean);
+  const cur = sel.value;
+  const keep = sel._all.filter((o) => o.v === '' || o.v === cur || words.every((w) => o.t.toLowerCase().indexOf(w) >= 0));
+  sel.innerHTML = keep.map((o) => `<option value="${esc(o.v)}" ${o.v === cur ? 'selected' : ''} ${o.d ? 'disabled' : ''}>${esc(o.t)}</option>`).join('');
+  sel.value = cur;
+  const n = keep.filter((o) => o.v !== '' && (o.v !== cur || words.every((w) => o.t.toLowerCase().indexOf(w) >= 0))).length;
+  inp.title = n + ' found';
+  inp.classList.toggle('none', !!words.length && !n);
+}
+document.addEventListener('input', (e) => { if (e.target && e.target.dataset && e.target.dataset.selfilter) filterSelect(e.target); });
+document.addEventListener('keydown', (e) => {
+  const inp = e.target;
+  if (!inp || !inp.dataset || !inp.dataset.selfilter || e.key !== 'Enter') return;
+  e.preventDefault();
+  const sel = inp.nextElementSibling; if (!sel) return;
+  const words = cleanTxt(inp.value).toLowerCase().split(' ').filter(Boolean);
+  const hit = Array.from(sel.options).find((o) => o.value && words.every((w) => o.textContent.toLowerCase().indexOf(w) >= 0));
+  if (hit && hit.value !== sel.value) { sel.value = hit.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  else sel.focus();
+});
+let _enhQueued = false;
+new MutationObserver(() => {
+  if (_enhQueued) return; _enhQueued = true;
+  requestAnimationFrame(() => { _enhQueued = false; try { enhanceSelects(document); applyPendingContact(); } catch (e) { /* ignore */ } });
+}).observe(document.documentElement, { childList: true, subtree: true });
+
+/* Admin → Products: search box */
+const _adminProducts221 = adminProducts;
+adminProducts = function () {
+  const q = cleanTxt(S.ui.admPQ || '').toLowerCase();
+  const all = S.admin.products || [];
+  if (!q) return admPSearch(all.length, all.length) + _adminProducts221();
+  const words = q.split(' ');
+  const keep = all.filter((p) => { const t = [p.Name, optLabel(p), p.SKU, p.Category, p.Colour, p.Size, p.Barcode].join(' ').toLowerCase(); return words.every((w) => t.indexOf(w) >= 0); });
+  S.admin.products = keep;
+  try { return admPSearch(keep.length, all.length) + _adminProducts221(); } finally { S.admin.products = all; }
+};
+function admPSearch(n, all) {
+  return `<div class="row" style="gap:.5rem;align-items:center;margin-bottom:.6rem;flex-wrap:wrap"><div class="searchbox grow" style="max-width:380px">${icon('search')}<input id="admp-q" type="text" placeholder="Search name, code, category, colour" value="${esc(S.ui.admPQ || '')}" data-input="admp-q" autocomplete="off"></div>
+    ${S.ui.admPQ ? `<span class="muted small">${n} of ${all}</span>` : ''}</div>`;
+}
+document.addEventListener('input', (e) => { const el = e.target; if (el.dataset && el.dataset.input === 'admp-q') { S.ui.admPQ = el.value; render(); } });
 
 boot();

@@ -1014,3 +1014,26 @@ tr.in-grp td:first-child .swatch, tr.in-grp td .swatch { width: 14px; height: 14
   .np-vrow .vf span { display: block; font-size: .68rem; font-weight: 700; color: var(--muted); margin: 0 0 .1rem .1rem; }
   .np-vrow .vf.nm span { display: none; }
 }
+
+/* v2.2.2: payment lines, "are you sure" box, search above long drop-downs */
+.ml-box .pl-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "m x" "a x" "r x"; gap: .35rem; align-items: center;
+  padding: .45rem 0; border-bottom: 1px dashed var(--line); }
+.ml-box .pl-line:last-of-type { border-bottom: 0; }
+.ml-box .pl-line > select { grid-area: m; min-width: 0; }
+.ml-box .pl-line > .pl-amt { grid-area: a; display: flex; gap: .35rem; align-items: center; min-width: 0; }
+.ml-box .pl-line > .pl-amt > input { flex: 1; min-width: 0; }
+.ml-box .pl-line > .pl-amt > select { width: 6.2rem; }
+.ml-box .pl-line > .pl-ref { grid-area: r; min-width: 0; }
+.ml-box .pl-line > button { grid-area: x; align-self: start; }
+.pl-cur { font-weight: 600; color: var(--text-2, var(--muted)); min-width: 2.6rem; text-align: center; }
+.bad-t { color: var(--bad); font-weight: 600; }
+.ask-warn { display: flex; gap: .5rem; align-items: flex-start; background: var(--bad-soft); border-radius: 10px; padding: .6rem .75rem; margin: 0 0 .8rem; line-height: 1.45; }
+.ask-warn svg { flex: none; margin-top: .15rem; color: var(--bad); }
+.sel-wrap { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.field > .sel-wrap { width: 100%; }
+.sel-wrap.grow { flex: 1 1 auto; }
+.sel-wrap > select { width: 100%; }
+.sel-filter { width: 100%; box-sizing: border-box; font: inherit; font-size: .85rem; padding: .32rem .6rem; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--text); }
+.sel-filter.none { border-color: var(--bad); background: var(--bad-soft); }
+.pick-diag { background: var(--warn-soft); border-radius: 8px; padding: .4rem .6rem; }
